@@ -1,0 +1,47 @@
+# --- DATABASE ---
+MONGODB_URI=mongodb+srv://azkafajril473_db_user:QGoaKGxULnTVlzw8@backend-bokhub.kisjsf5.mongodb.net/bokhub?retryWrites=true&w=majority
+
+# --- KEAMANAN ---
+API_SECRET=2AevtTOUpPXshdohsU0e+2XEevZ9LdDkrwGLVpkhP5w=
+ADMIN_PASSWORD=KontolBokHUB0012
+ADMIN_SECRET=j6VcLvkuAzjJaGfFiKdV8I8OxToxUPRFxhgxqrj2f28=
+SESSION_SECRET=4pmgaHqAVY7TMT/BdxvD4gShtj//Ka/suMwIng0S//I=
+
+# --- URL ---
+FRONTEND_URL=https://bokhub.vercel.app
+CORS_ORIGIN=https://bokhub.vercel.app,https://serverbokhub-kpbp.vercel.app
+FRONTEND_KEY_PATH=/key
+# BARU: dipakai di pesan error HWID (link halaman reset)
+RESET_PAGE_URL=https://bokhub.vercel.app/reset
+
+# --- PROVIDER: LOOTLABS ---
+LOOTLABS_API_KEY=865e8a219eef0d5e4c734554c2a4dfa13a2e16c86d0bd7da9fc5d7f735588a6c
+LOOTLABS_LINK=https://lootdest.org/s?zdIDSIpl
+# auto = coba KYS dulu lalu LootLabs, lootlabs = lewati KYS
+CHECKPOINT_MODE=auto
+
+# --- PROVIDER: WORK.INK ---
+# Destination URL link ini di dashboard Work.ink harus:
+#   https://bokhub.vercel.app/key?checkpoint_success=true&provider=workink&token={TOKEN}
+# (link & Link ID juga bisa diubah dari admin panel, nilai admin menimpa env ini)
+WORKINK_LINK=https://work.ink/3b7t/key-system
+
+# --- KYS (BYPASS, khusus LootLabs) ---
+KYS_API_KEY=kys_sk_iiYC9moN9iagF942D4N3ghjxIsfage68
+KYS_API_URL=https://kys.linkvertise.lol/api/v3/links
+
+# --- DISCORD (verifikasi member server; wajib/tidaknya diatur per durasi di admin panel) ---
+# Juga dipakai untuk verifikasi reset HWID premium (callback yang sama)
+DISCORD_CLIENT_ID=1575959043971879103
+DISCORD_CLIENT_SECRET=Tusqf4cSXmBXzWFVYTmT2Vnksu0TXuKg
+DISCORD_REDIRECT_URI=https://serverbokhub-kpbp.vercel.app/api/discord/callback
+DISCORD_GUILD_ID=1572222785655283712
+
+# --- BARU: RESET HWID PREMIUM ---
+# Batas cadangan. Yang utama diatur dari admin panel (Settings > Premium HWID reset limit)
+PREMIUM_RESET_LIMIT=4
+
+# --- BARU: PREMIUM (opsional, ini nilai bawaan kode) ---
+# false = key premium tidak bisa diklaim gratis
+PREMIUM_FREE_MODE=false
+MAX_PREMIUM_KEYS=2
