@@ -6,6 +6,7 @@ import KeyPage from './pages/KeyPage';
 import PremiumPage from './pages/PremiumPage';
 import ResetPage from './pages/ResetPage';
 import AdminPage from './pages/AdminPage';
+import Features from './pages/Features';
 
 export default function App() {
   const location = useLocation();
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="/reset" element={<ResetPage />} />
           <Route path="/admin" element={<AdminPage />} />
+                    <Route path="/controller/prem" element={<Features />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
