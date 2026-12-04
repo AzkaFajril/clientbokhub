@@ -27,7 +27,7 @@ export default function App() {
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="/reset" element={<ResetPage />} />
           <Route path="/admin" element={<AdminPage />} />
-                    <Route path="/controller/prem" element={<Features />} />
+           <Route path="/controller" element={<Features />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
