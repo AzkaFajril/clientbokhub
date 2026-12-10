@@ -27,7 +27,6 @@ const SORT_OPTIONS = [
   { value: 'type:asc', label: 'Type: Free first' },
 ];
 
-/* ---- 3D effect settings (stored in this browser only) ---- */
 const FX_KEY = 'adminFx';
 const FX_DEFAULT = {
   enabled: true, tilt: true, scene: true, charts: true, brand: true, intensity: 60, speed: 50,
@@ -43,7 +42,6 @@ const SCENE = [
   { l: '54%', t: '40%', s: 26, d: 1.6 },
 ];
 
-/* ---- Checkpoint link settings (stored on the server) ---- */
 const PROVIDERS = [
   { id: 'lootlabs', name: 'LootLabs' },
   { id: 'workink', name: 'Work.ink' },
@@ -74,7 +72,6 @@ const toForm = (s) => {
   return f;
 };
 
-// "kys.lootlabs.lol" -> "https://kys.lootlabs.lol/api/v3/links" (sama dengan backend)
 function normKys(v) {
   let u = String(v || '').trim();
   if (!u) return '';
@@ -86,7 +83,6 @@ function normKys(v) {
   return x.toString();
 }
 
-// Same rules as the backend (models/Settings.js), so mistakes show up before saving.
 function toPayload(form) {
   const out = { providers: {}, plans: {}, checkpoint: {} };
   PROVIDERS.forEach(({ id, name }) => {
@@ -227,7 +223,7 @@ function Tilt({ fx, className = '', style, i = 0, children }) {
     const r = ref.current.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width - 0.5;
     const py = (e.clientY - r.top) / r.height - 0.5;
-    const max = 2 + fx.intensity * 0.1; // 2° to 12°
+    const max = 2 + fx.intensity * 0.1;
     setVars((-py * max).toFixed(2), (px * max).toFixed(2));
   };
   return (
@@ -265,7 +261,6 @@ function Scene3D({ fx }) {
   );
 }
 
-/* Drifting particles that link up and move away from the cursor */
 function Particles({ fx, dark }) {
   const ref = useRef(null);
   const live = useRef({ speed: fx.speed, dark });
@@ -369,7 +364,6 @@ function Particles({ fx, dark }) {
   return <canvas ref={ref} className="particles" aria-hidden="true" />;
 }
 
-/* Number that counts up to its value */
 function CountUp({ value }) {
   const [shown, setShown] = useState(0);
   const prev = useRef(0);
@@ -996,7 +990,6 @@ function Modal({ title, onClose, children, footer, top }) {
 /* Premium HWID reset: global limit (Settings) + per-key box (Edit)    */
 /* ------------------------------------------------------------------ */
 
-/* Batas reset HWID global untuk key Premium */
 function ResetLimitCard({ apiFetch, notify }) {
   const [val, setVal] = useState('');
   const [base, setBase] = useState('');
@@ -1054,7 +1047,6 @@ function ResetLimitCard({ apiFetch, notify }) {
   );
 }
 
-/* Batas & status reset untuk satu key (di dalam modal Edit) */
 function ResetInfoBox({ item, apiFetch, notify }) {
   const [info, setInfo] = useState(null);
   const [limit, setLimit] = useState('');
@@ -1562,11 +1554,15 @@ export default function AdminPage() {
   const [view, setView] = useState('overview');
   const [menuOpen, setMenuOpen] = useState(false);
 
-  /* 3D effects (browser only) */
+  // --- STATE BARU BUAT EXECUTOR ---
+  const [sysStatus, setSysStatus] = useState(null);
+  const [sysBusy, setSysBusy] = useState(false);
+  const [sysMsg, setSysMsg] = useState('');
+
   const [fx, setFx] = useState(loadFx);
   const patchFx = (p) => setFx((f) => {
     const n = { ...f, ...p };
-    try { localStorage.setItem(FX_KEY, JSON.stringify(n)); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(FX_KEY, JSON.stringify(n)); } catch { }
     return n;
   });
 
@@ -1579,7 +1575,6 @@ export default function AdminPage() {
   }, []);
   const dark = fx.theme === 'dark' || (fx.theme === 'auto' && sysDark);
 
-  /* Checkpoint link settings (server) */
   const [settingsTab, setSettingsTab] = useState('links');
   const [srv, setSrv] = useState(null);
   const [srvBase, setSrvBase] = useState('');
@@ -1652,6 +1647,34 @@ export default function AdminPage() {
     return data;
   }, [token, handleLogout]);
 
+  // Fungsi Fetch Status Sistem (Executor)
+  const loadSysStatus = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch('/system/status'); 
+      setSysStatus(data);
+      setSysMsg(data.message || '');
+    } catch (err) {
+      console.error(err);
+    }
+  }, [token, apiFetch]);
+
+  // Fungsi Update Status (Executor)
+  const updateSysStatus = async (status) => {
+    setSysBusy(true);
+    try {
+      await apiFetch('/system/control', { 
+        method: 'POST', 
+        body: JSON.stringify({ status, message: sysMsg }) 
+      });
+      notify(`System status updated to ${status}`);
+      await loadSysStatus();
+    } catch (err) {
+      notify(err.message, 'bad');
+    }
+    setSysBusy(false);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
@@ -1679,8 +1702,6 @@ export default function AdminPage() {
     try { setStats(await apiFetch('/admin/stats')); } catch (err) { console.error(err); }
   }, [token, apiFetch]);
 
-  /* Load EVERY key (all pages) so search, filter, sort and charts are always
-     complete and never depend on the backend supporting those parameters. */
   const loadKeys = useCallback(async () => {
     if (!token) return;
     setLoadingKeys(true);
@@ -1726,7 +1747,6 @@ export default function AdminPage() {
     }
   }, [token, apiFetch]);
 
-  // Website status (KYS / LootLabs / Work.ink)
   const [status, setStatus] = useState(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const loadStatus = useCallback(async (force) => {
@@ -1757,19 +1777,17 @@ export default function AdminPage() {
     if (token) { loadStats(); loadKeys(); }
   }, [token, loadStats, loadKeys]);
 
-  // Load link settings the first time the Settings page opens
   useEffect(() => {
     if (token && view === 'settings' && !srv && !srvLoading && !srvError) loadSrv();
-  }, [token, view, srv, srvLoading, srvError, loadSrv]);
+    if (token && view === 'executor') loadSysStatus();
+  }, [token, view, srv, srvLoading, srvError, loadSrv, loadSysStatus]);
 
   const refreshAll = () => { loadStats(); loadKeys(); };
 
-  /* counts */
   const premiumCount = useMemo(() => allKeys.filter((k) => typeOf(k) === 'premium').length, [allKeys]);
   const freeCount = allKeys.length - premiumCount;
   const activeCount = useMemo(() => allKeys.filter((k) => isActiveKey(k, now)).length, [allKeys, now]);
 
-  /* search → filter → sort */
   const filtered = useMemo(() => {
     let list = allKeys;
     if (search) {
@@ -1799,7 +1817,6 @@ export default function AdminPage() {
   };
   const filtersDirty = typeFilter !== 'all' || statusFilter !== 'all' || sortValue !== 'createdAt:desc' || search !== '';
 
-  /* ----- key actions ----- */
   const handleCreate = async (payload) => {
     await apiFetch('/admin/keys', { method: 'POST', body: JSON.stringify(payload) });
     setCreateOpen(false);
@@ -1853,7 +1870,6 @@ export default function AdminPage() {
   };
   const copyKey = (text) => copyText(text, 'Key copied');
 
-  /* ----- link settings actions ----- */
   const patchProvider = (id, patch) => setSrv((s) => ({ ...s, providers: { ...s.providers, [id]: { ...s.providers[id], ...patch } } }));
   const setRows = (id, rows) => setSrv((s) => ({ ...s, plans: { ...s.plans, [id]: rows } }));
   const srvDirty = !!srv && JSON.stringify(srv) !== srvBase;
@@ -1879,9 +1895,12 @@ export default function AdminPage() {
     try { setSrv(JSON.parse(srvBase)); } catch { loadSrv(); }
   };
 
-  const go = (v) => { setView(v); setMenuOpen(false); };
+  const go = (v) => { 
+    setView(v); 
+    setMenuOpen(false); 
+    if (v === 'executor') loadSysStatus(); 
+  };
 
-  /* ----- login screen ----- */
   if (!token) {
     return (
       <div className={`adm login-root ${dark ? 'dark' : ''} ${fx.forceMotion ? 'force-motion' : ''}`}>
@@ -1908,7 +1927,6 @@ export default function AdminPage() {
     );
   }
 
-  /* ----- summary numbers (computed from the full key list when loaded) ----- */
   const total = keysLoaded ? allKeys.length : (stats?.keys?.total || 0);
   const active = keysLoaded ? activeCount : (stats?.keys?.active || 0);
   const expired = Math.max(0, total - active);
@@ -1938,7 +1956,6 @@ export default function AdminPage() {
       <Scene3D fx={fx} />
 
       <div className="adm-shell">
-        {/* ---------- sidebar ---------- */}
         <aside className={`adm-side ${menuOpen ? 'open' : ''}`} aria-label="Main menu">
           <div className="adm-brand">
             <div className="brandrow">
@@ -1962,6 +1979,10 @@ export default function AdminPage() {
             <button className={`adm-navbtn ${view === 'settings' ? 'on' : ''}`} onClick={() => go('settings')}>
               <Icon name="sliders" /> Settings
             </button>
+            {/* TOMBOL TAB EXECUTOR BARU */}
+            <button className={`adm-navbtn ${view === 'executor' ? 'on' : ''}`} onClick={() => go('executor')}>
+              <Icon name="sliders" /> Executor
+            </button>
           </nav>
           <div className="adm-side-foot">
             <button className="adm-navbtn" onClick={() => { refreshAll(); setMenuOpen(false); }}>
@@ -1974,7 +1995,6 @@ export default function AdminPage() {
         </aside>
         {menuOpen && <div className="adm-scrim" onClick={() => setMenuOpen(false)} />}
 
-        {/* ---------- content ---------- */}
         <div className="adm-main">
           <header className="adm-top">
             <button onClick={() => setMenuOpen(true)} aria-label="Open menu"><Icon name="menu" size={22} /></button>
@@ -2138,7 +2158,6 @@ export default function AdminPage() {
                     </div>
                   ) : (
                     <div className={loadingKeys ? 'adm-skeleton' : ''}>
-                      {/* table (desktop) */}
                       <div className="adm-tablewrap">
                         <table className="adm-table">
                           <thead>
@@ -2178,7 +2197,6 @@ export default function AdminPage() {
                         </table>
                       </div>
 
-                      {/* cards (mobile) */}
                       <div className="adm-cards">
                         {pageKeys.map((k) => (
                           <article className="kcard" key={k.id ?? k.key}>
@@ -2380,11 +2398,92 @@ export default function AdminPage() {
                 )}
               </>
             )}
+
+            {view === 'executor' && (
+              <>
+                <div className="adm-head">
+                  <div>
+                    <h1>Executor Control</h1>
+                    <p>Manage maintenance mode, force updates, and GitHub releases.</p>
+                  </div>
+                  <button className="btn" onClick={loadSysStatus} disabled={sysBusy}>
+                    <Icon name="refresh" size={16} /> Refresh
+                  </button>
+                </div>
+
+                <div className="adm-grid2c">
+                  <section className="adm-card adm-pad">
+                    <h3 className="adm-h3">System Status</h3>
+                    <div className="field">
+                      <label>Message to Users</label>
+                      <input 
+                        className="inp" 
+                        value={sysMsg} 
+                        onChange={(e) => setSysMsg(e.target.value)} 
+                        placeholder="E.g., Server maintenance in 5 minutes."
+                      />
+                    </div>
+                    
+                    <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
+                      <button 
+                        className={`btn ${sysStatus?.status === 'RUNNING' ? 'btn-primary' : ''}`} 
+                        onClick={() => updateSysStatus('RUNNING')} disabled={sysBusy}
+                      >
+                        Set Running
+                      </button>
+                      <button 
+                        className={`btn ${sysStatus?.status === 'MAINTENANCE' ? 'btn-solid-danger' : 'btn-danger'}`} 
+                        onClick={() => updateSysStatus('MAINTENANCE')} disabled={sysBusy}
+                      >
+                        Set Maintenance
+                      </button>
+                      <button 
+                        className={`btn ${sysStatus?.status === 'RESTART' ? 'btn-primary' : ''}`} 
+                        style={{ background: sysStatus?.status === 'RESTART' ? '#e0a21b' : '', color: sysStatus?.status === 'RESTART' ? '#000' : '' }}
+                        onClick={() => updateSysStatus('RESTART')} disabled={sysBusy}
+                      >
+                        Force Update (Restart)
+                      </button>
+                    </div>
+                  </section>
+
+                  <section className="adm-card adm-pad">
+                    <h3 className="adm-h3">GitHub Latest Release</h3>
+                    {sysStatus ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div>
+                          <div className="adm-label">Current Version</div>
+                          <div className="mono" style={{ fontSize: '18px', fontWeight: 'bold' }}>{sysStatus.githubLatestVersion || 'Unknown'}</div>
+                        </div>
+                        <div>
+                          <div className="adm-label">Download URL</div>
+                          <div className="mono" style={{ fontSize: '12px', wordBreak: 'break-all', color: 'var(--violet)' }}>
+                            {sysStatus.downloadUrl || 'Not available'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="adm-label">Current Status</div>
+                          <span className={`badge ${sysStatus.status === 'RUNNING' ? 'ok' : sysStatus.status === 'MAINTENANCE' ? 'bad' : 'gold'}`}>
+                            {sysStatus.status}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="hint">Click Refresh to load system status.</p>
+                    )}
+                  </section>
+                </div>
+
+                <p className="hint" style={{ marginTop: '20px' }}>
+                  <b>Maintenance:</b> Users will get a popup saying the server is down and the app will close.<br/>
+                  <b>Force Update:</b> Users will get a popup forcing them to download the latest ZIP from GitHub. The app will close and restart automatically.
+                </p>
+              </>
+            )}
           </main>
         </div>
       </div>
 
-      {/* ---------- modals ---------- */}
       {createOpen && <CreateKeyModal onClose={() => setCreateOpen(false)} onCreate={handleCreate} />}
       {editItem && (
         <EditKeyModal
