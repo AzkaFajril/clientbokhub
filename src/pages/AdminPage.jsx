@@ -1660,17 +1660,32 @@ export default function AdminPage() {
   }, [token, apiFetch]);
 
   // Fungsi Update Status (Executor)
-  const loadSysStatus = useCallback(async () => {
-  if (!token) return;
-  try {
-    const data = await apiFetch('/system/status'); 
-    setSysStatus(data);
-    setSysMsg(data.message || '');
-  } catch (err) {
-    console.error(err);
-  }
-}, [token, apiFetch]);
+    const updateSysStatus = async (status) => {
+    setSysBusy(true);
+    try {
+      await apiFetch('/system/control', { 
+        method: 'POST', 
+        body: JSON.stringify({ status, message: sysMsg }) 
+      });
+      notify(`System status updated to ${status}`);
+      await loadSysStatus();
+    } catch (err) {
+      notify(err.message, 'bad');
+    }
+    setSysBusy(false);
+  };
 
+  const loadSysStatus = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiFetch('/system/status'); 
+      setSysStatus(data);
+      setSysMsg(data.message || '');
+    } catch (err) {
+      console.error(err);
+    }
+  }, [token, apiFetch]);
+  
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
