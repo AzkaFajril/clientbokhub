@@ -1675,28 +1675,6 @@ export default function AdminPage() {
     setSysBusy(false);
   };
 
-  const loadSysStatus = useCallback(async () => {
-    if (!token) return;
-    try {
-      const data = await apiFetch('/system/status'); 
-      setSysStatus(data);
-      setSysMsg(data.message || '');
-    } catch (err) {
-      console.error(err);
-    }
-  }, [token, apiFetch]);
-
-  const loadSysStatus = useCallback(async () => {
-    if (!token) return;
-    try {
-      const data = await apiFetch('/system/status'); 
-      setSysStatus(data);
-      setSysMsg(data.message || '');
-    } catch (err) {
-      console.error(err);
-    }
-  }, [token, apiFetch]);
-
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
