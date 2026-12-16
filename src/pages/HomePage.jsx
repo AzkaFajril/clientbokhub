@@ -11,6 +11,7 @@ const games = [
   { name: 'blade ball', status: 'Fixing', img: '/bb.jpg' },
   { name: 'Throw Food For Animals', status: 'Working', img: '/Throw Food For Animals.jpg' },
   { name: 'Break and Steal an Egg', status: 'Working', img: '/Break and Steal an Egg.jpg' },
+{ name: 'Rob Rush.jpg', status: 'Working', img: '/robrush.jpg' },
 ];
 
 const nf = new Intl.NumberFormat('en-US');
