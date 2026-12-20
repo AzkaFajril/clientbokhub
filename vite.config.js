@@ -11,6 +11,13 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
     ],
     server: {
+      host: '0.0.0.0',
+      port: 5173,
+      allowedHosts: [
+        'bokhubapi.cc.cd',
+        'frontend',
+        'localhost',
+      ],
       proxy: {
         '/api': {
           target: env.VITE_API_URL || 'https://api.bokhubapi.cc.cd',
